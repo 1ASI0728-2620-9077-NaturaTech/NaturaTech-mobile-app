@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/models/user.dart';
 import '../models/user_dto.dart';
@@ -19,11 +18,16 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       final user = UserDto.fromJson(response.data);
 
-      final tempDio = Dio();
-      final userResponse = await tempDio.get(
-        "${ApiConstants.users}/${user.id}",
+      if (user.id <= 0 || user.token.isEmpty) {
+        throw Exception('El servidor no devolvió una sesión válida.');
+      }
+      final userResponse = await _dio.get(
+        "${ApiConstants.baseUrl}/me",
         options: Options(headers: {'Authorization': 'Bearer ${user.token}'}),
       );
+      if (userResponse.data['id'] != user.id) {
+        throw Exception('No se pudo verificar la identidad de la sesión.');
+      }
       final roles = userResponse.data['roles'] as List? ?? [];
       final hasAdminRole = roles.any((r) => r.toString().contains('ADMIN'));
       final hasUserRole = roles.any((r) => r.toString().contains('USER'));

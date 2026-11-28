@@ -34,10 +34,9 @@ class SessionManager {
   Future<String?> getToken() async {
     if (_token != null) return _token;
     try {
-      _token = await _storage.read(key: 'token').timeout(
-            const Duration(seconds: 3),
-            onTimeout: () => null,
-          );
+      _token = await _storage
+          .read(key: 'token')
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
     } catch (e) {
       debugPrint('getToken error: $e');
     }
@@ -47,10 +46,9 @@ class SessionManager {
   Future<int?> getUserId() async {
     if (_userId != null) return _userId;
     try {
-      final stored = await _storage.read(key: 'userId').timeout(
-            const Duration(seconds: 3),
-            onTimeout: () => null,
-          );
+      final stored = await _storage
+          .read(key: 'userId')
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
       if (stored != null) _userId = int.tryParse(stored);
     } catch (e) {
       debugPrint('getUserId error: $e');
@@ -61,10 +59,9 @@ class SessionManager {
   Future<String?> getEmail() async {
     if (_email != null) return _email;
     try {
-      _email = await _storage.read(key: 'email').timeout(
-            const Duration(seconds: 3),
-            onTimeout: () => null,
-          );
+      _email = await _storage
+          .read(key: 'email')
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
     } catch (e) {
       debugPrint('getEmail error: $e');
     }

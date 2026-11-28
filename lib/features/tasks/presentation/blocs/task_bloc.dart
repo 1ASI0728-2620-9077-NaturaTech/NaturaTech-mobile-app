@@ -41,7 +41,7 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
       try {
         final List<Task> allTasks = [];
         for (final plantId in event.plantIds) {
-          final tasks = await getTasks.execute(plantId);
+          final tasks = await getTasks.getAll(plantId);
           allTasks.addAll(tasks);
         }
         allTasks.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
@@ -58,7 +58,7 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
         if (event.allPlantIds != null && event.allPlantIds!.isNotEmpty) {
           final List<Task> allTasks = [];
           for (final plantId in event.allPlantIds!) {
-            final tasks = await getTasks.execute(plantId);
+            final tasks = await getTasks.getAll(plantId);
             allTasks.addAll(tasks);
           }
           allTasks.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
@@ -79,7 +79,7 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
         if (event.allPlantIds != null && event.allPlantIds!.isNotEmpty) {
           final List<Task> allTasks = [];
           for (final plantId in event.allPlantIds!) {
-            final tasks = await getTasks.execute(plantId);
+            final tasks = await getTasks.getAll(plantId);
             allTasks.addAll(tasks);
           }
           allTasks.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));
@@ -100,7 +100,7 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
         if (event.allPlantIds != null && event.allPlantIds!.isNotEmpty) {
           final List<Task> allTasks = [];
           for (final plantId in event.allPlantIds!) {
-            final tasks = await getTasks.execute(plantId);
+            final tasks = await getTasks.getAll(plantId);
             allTasks.addAll(tasks);
           }
           allTasks.sort((a, b) => a.scheduledDate.compareTo(b.scheduledDate));

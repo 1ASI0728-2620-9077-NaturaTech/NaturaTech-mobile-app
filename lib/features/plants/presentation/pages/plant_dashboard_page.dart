@@ -1,378 +1,195 @@
-import 'dart:convert';
-
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../domain/models/plant.dart';
 import '../blocs/plant_bloc.dart';
 import '../blocs/plant_event.dart';
 import '../blocs/plant_state.dart';
 import '../widgets/plant_card.dart';
-import '../pages/add_plant_page.dart';
+import 'add_plant_page.dart';
 import '../../../../core/services/service_locator.dart';
 import '../../../../core/services/session_manager.dart';
-import '../../../../core/constants/api_constants.dart';
 import '../../../profile/domain/repositories/profile_repository.dart';
-import '../../../chatbot/presentation/pages/chatbot_page.dart';
+import '../../../workspace/presentation/workspace_widgets.dart';
+import '../../../workspace/presentation/garden_weather.dart';
 
 class PlantDashboardPage extends StatefulWidget {
   const PlantDashboardPage({super.key});
-
   @override
   State<PlantDashboardPage> createState() => _PlantDashboardPageState();
 }
 
 class _PlantDashboardPageState extends State<PlantDashboardPage> {
   int? _profileId;
-  String? _weatherTemp;
-  String? _weatherHumidity;
-  String? _weatherDescription;
-  bool _weatherLoaded = false;
-  bool _weatherError = false;
-
+  String? _error;
+  String _search = '';
   @override
   void initState() {
     super.initState();
-    _loadPlants();
-    _loadWeather();
+    _load();
   }
 
-  Future<void> _loadPlants() async {
-    final sessionManager = sl<SessionManager>();
-    final userId = await sessionManager.getUserId();
-    if (userId != null) {
-      try {
-        final profileRepo = sl<ProfileRepository>();
-        final profile = await profileRepo.getProfileByUserId(userId);
-        _profileId = profile.id;
-      } catch (e) {
-        _profileId = userId;
-      }
-      if (mounted && _profileId != null) {
-        context.read<PlantBloc>().add(LoadPlants(_profileId!));
-      }
-    }
-  }
-
-  Future<void> _loadWeather() async {
+  Future<void> _load() async {
+    setState(() {
+      _error = null;
+      _profileId = null;
+    });
     try {
-      final dio = sl<Dio>();
-      final response = await dio.get(
-        ApiConstants.weather,
-        queryParameters: {'city': 'Lima'},
-      );
-
+      final id = await sl<SessionManager>().getUserId();
+      if (id == null) throw StateError('Session required');
+      final profile = await sl<ProfileRepository>().getProfileByUserId(id);
       if (!mounted) return;
-
-      final rawData = response.data;
-
-      Map<String, dynamic> data;
-      if (rawData is String) {
-        data = jsonDecode(rawData) as Map<String, dynamic>;
-      } else if (rawData is Map<String, dynamic>) {
-        data = rawData;
-      } else {
-        setState(() {
-          _weatherLoaded = true;
-          _weatherError = true;
-        });
-        return;
-      }
-
-      String? temp;
-      String? humidity;
-      String? description;
-
-      final main = data['main'];
-      if (main is Map<String, dynamic>) {
-        if (main['temp'] != null) {
-          temp = '${(main['temp'] as num).toStringAsFixed(1)}°C';
-        }
-        if (main['humidity'] != null) {
-          humidity = '${main['humidity']}%';
-        }
-      }
-
-      final weatherList = data['weather'];
-      if (weatherList is List && weatherList.isNotEmpty) {
-        final w = weatherList[0];
-        if (w is Map<String, dynamic> && w['description'] != null) {
-          final desc = w['description'].toString();
-          if (desc.isNotEmpty) {
-            description = desc[0].toUpperCase() + desc.substring(1);
-          }
-        }
-      }
-
-      setState(() {
-        _weatherTemp = temp;
-        _weatherHumidity = humidity;
-        _weatherDescription = description;
-        _weatherLoaded = true;
-        _weatherError = false;
-      });
-    } catch (e) {
-      debugPrint("Weather error: $e");
+      setState(() => _profileId = profile.id);
+      context.read<PlantBloc>().add(LoadPlants(profile.id));
+    } catch (_) {
       if (mounted) {
-        setState(() {
-          _weatherLoaded = true;
-          _weatherError = true;
-        });
+        setState(
+          () => _error =
+              'No pudimos cargar tu jardín. Revisa tu conexión o vuelve a iniciar sesión.',
+        );
       }
     }
   }
 
-  Widget _buildWeatherWidget() {
-    if (!_weatherLoaded) {
-      return Container(
-        margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF4FC3F7), Color(0xFF0288D1)],
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SizedBox(
-              height: 20,
-              width: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: Colors.white,
-              ),
-            ),
-            SizedBox(width: 12),
-            Text('Cargando clima...',
-                style: TextStyle(color: Colors.white)),
-          ],
-        ),
-      );
-    }
-
-    if (_weatherError) {
-      return Container(
-        margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF4FC3F7), Color(0xFF0288D1)],
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.cloud_off, color: Colors.white70, size: 28),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text('Lima - Clima no disponible',
-                  style: TextStyle(color: Colors.white70)),
-            ),
-            IconButton(
-              icon: const Icon(Icons.refresh, color: Colors.white, size: 20),
-              onPressed: () {
-                setState(() {
-                  _weatherLoaded = false;
-                  _weatherError = false;
-                });
-                _loadWeather();
-              },
-            ),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF4FC3F7), Color(0xFF0288D1)],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.blue.withValues(alpha: 0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.wb_sunny, color: Colors.white, size: 40),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Lima, Peru',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-                if (_weatherDescription != null)
-                  Text(
-                    _weatherDescription!,
-                    style:
-                        const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-              ],
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Row(
-                children: [
-                  const Icon(Icons.thermostat, color: Colors.white, size: 18),
-                  const SizedBox(width: 4),
-                  Text(
-                    _weatherTemp ?? '--',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(Icons.water_drop,
-                      color: Colors.white70, size: 16),
-                  const SizedBox(width: 4),
-                  Text(
-                    _weatherHumidity ?? '--',
-                    style:
-                        const TextStyle(color: Colors.white70, fontSize: 14),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+  Future<void> _add() async {
+    if (_profileId == null) return;
+    final created = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => AddPlantPage(profileId: _profileId!)),
     );
+    if (created == true && mounted) _load();
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mis Plantas')),
-      body: Column(
-        children: [
-          _buildWeatherWidget(),
-          Expanded(
-            child: BlocBuilder<PlantBloc, PlantState>(
-              builder: (context, state) {
-                if (state is PlantLoading) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (state is PlantError) {
-                  return Center(
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Mi jardín'),
+      actions: [
+        IconButton(
+          onPressed: _load,
+          tooltip: 'Actualizar plantas',
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: _profileId == null ? null : _add,
+      icon: const Icon(Icons.add),
+      label: const Text('Nueva planta'),
+    ),
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Un espacio para\ncuidar lo que crece.',
+                style: TextStyle(
+                  fontSize: 29,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Tus plantas, sus cuidados y un poco de naturaleza cada día.',
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                onChanged: (v) =>
+                    setState(() => _search = v.trim().toLowerCase()),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search),
+                  hintText: 'Buscar en tu jardín',
+                ),
+              ),
+            ],
+          ),
+        ),
+        const GardenWeather(),
+        if (_error != null) WorkspaceNotice(_error!, onRetry: _load),
+        Expanded(
+          child: BlocBuilder<PlantBloc, PlantState>(
+            builder: (context, state) {
+              if (_error != null) return const SizedBox.shrink();
+              if (state is PlantError) {
+                return Center(
+                  child: WorkspaceNotice(state.message, onRetry: _load),
+                );
+              }
+              if (_profileId == null || state is! PlantLoaded) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (state.plants.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline,
-                            size: 60, color: Colors.red),
+                        Icon(
+                          Icons.spa_outlined,
+                          size: 72,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         const SizedBox(height: 16),
-                        Text(state.message),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadPlants,
-                          child: const Text("Reintentar"),
+                        const Text(
+                          'Tu jardín empieza con una planta',
+                          style: TextStyle(fontSize: 22),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Regístrala para organizar sus cuidados, consultar su salud y conectar un dispositivo.',
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 20),
+                        FilledButton.icon(
+                          onPressed: _add,
+                          icon: const Icon(Icons.add),
+                          label: const Text('Agregar mi primera planta'),
                         ),
                       ],
                     ),
-                  );
-                }
-                if (state is PlantLoaded) {
-                  if (state.plants.isEmpty) {
-                    return const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.eco, size: 80, color: Colors.grey),
-                          SizedBox(height: 16),
-                          Text("No tienes plantas registradas",
-                              style: TextStyle(fontSize: 16)),
-                          Text("Toca + para agregar una",
-                              style: TextStyle(color: Colors.grey)),
-                        ],
-                      ),
-                    );
-                  }
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      _loadPlants();
-                      _loadWeather();
-                    },
-                    child: GridView.builder(
-                      padding: const EdgeInsets.all(16),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                      ),
-                      itemCount: state.plants.length,
-                      itemBuilder: (context, index) =>
-                          PlantCard(plant: state.plants[index]),
-                    ),
-                  );
-                }
-                return const Center(child: CircularProgressIndicator());
-              },
-            ),
-          ),
-        ],
-      ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FloatingActionButton(
-            heroTag: 'chatbot',
-            backgroundColor: const Color(0xFF1B5E20),
-            onPressed: () {
-              final state = context.read<PlantBloc>().state;
-              final plants = state is PlantLoaded ? state.plants : <Plant>[];
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ChatbotPage(plants: plants),
-                ),
-              );
-            },
-            child: const Icon(Icons.smart_toy, color: Colors.white),
-          ),
-          const SizedBox(height: 12),
-          FloatingActionButton(
-            heroTag: 'addPlant',
-            backgroundColor: const Color(0xFF2E7D32),
-            onPressed: () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) =>
-                      AddPlantPage(profileId: _profileId ?? 1),
-                ),
-              );
-              if (result == true) {
-                _loadPlants();
+                  ),
+                );
               }
+              final plants = state.plants
+                  .where(
+                    (p) => '${p.name} ${p.species}'.toLowerCase().contains(
+                      _search,
+                    ),
+                  )
+                  .toList();
+              if (plants.isEmpty) {
+                return const Center(
+                  child: Text(
+                    'No encontramos plantas con ese nombre o especie.',
+                  ),
+                );
+              }
+              return RefreshIndicator(
+                onRefresh: _load,
+                child: LayoutBuilder(
+                  builder: (context, constraints) => GridView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: constraints.maxWidth >= 700 ? 3 : 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      mainAxisExtent: 250,
+                    ),
+                    itemCount: plants.length,
+                    itemBuilder: (_, i) => PlantCard(plant: plants[i]),
+                  ),
+                ),
+              );
             },
-            child: const Icon(Icons.add, color: Colors.white),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }

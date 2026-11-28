@@ -1,2 +1,10 @@
 ﻿
 .gradle/
+.dart_tool/
+build/
+.flutter-plugins-dependencies
+android/local.properties
+*.log
+ios/Flutter/ephemeral/
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh

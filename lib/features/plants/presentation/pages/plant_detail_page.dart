@@ -24,7 +24,12 @@ class PlantDetailPage extends StatelessWidget {
     return plant;
   }
 
-  Widget _buildInfoRow(IconData icon, Color iconColor, String label, String value) {
+  Widget _buildInfoRow(
+    IconData icon,
+    Color iconColor,
+    String label,
+    String value,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -34,10 +39,18 @@ class PlantDetailPage extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
               const SizedBox(height: 2),
-              Text(value,
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ],
           ),
         ],
@@ -56,22 +69,38 @@ class PlantDetailPage extends StatelessWidget {
           children: [
             const Padding(
               padding: EdgeInsets.only(top: 10, bottom: 4),
-              child: Row(children: [
-                Icon(Icons.tune, size: 18, color: Color(0xFF2E7D32)),
-                SizedBox(width: 8),
-                Text("Umbrales de sensores (IoT)",
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-              ]),
+              child: Row(
+                children: [
+                  Icon(Icons.tune, size: 18, color: Color(0xFF2E7D32)),
+                  SizedBox(width: 8),
+                  Text(
+                    "Umbrales de sensores (IoT)",
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
             ),
             const Divider(height: 1),
-            _buildInfoRow(Icons.thermostat, Colors.red, "Temperatura (mín – máx)",
-                "${plant.temperatureThresholdMin.round()}°C – ${plant.temperatureThresholdMax.round()}°C"),
+            _buildInfoRow(
+              Icons.thermostat,
+              Colors.red,
+              "Temperatura (mín – máx)",
+              "${plant.temperatureThresholdMin.round()}°C – ${plant.temperatureThresholdMax.round()}°C",
+            ),
             const Divider(height: 1),
-            _buildInfoRow(Icons.water_drop, Colors.blue, "Humedad (mín – máx)",
-                "${plant.humidityThresholdMin.round()}% – ${plant.humidityThresholdMax.round()}%"),
+            _buildInfoRow(
+              Icons.water_drop,
+              Colors.blue,
+              "Humedad (mín – máx)",
+              "${plant.humidityThresholdMin.round()}% – ${plant.humidityThresholdMax.round()}%",
+            ),
             const Divider(height: 1),
-            _buildInfoRow(Icons.wb_sunny, Colors.orange, "Luz mínima",
-                "${plant.lightThresholdMin.round()}%"),
+            _buildInfoRow(
+              Icons.wb_sunny,
+              Colors.orange,
+              "Luz mínima",
+              "${plant.lightThresholdMin.round()}%",
+            ),
           ],
         ),
       ),
@@ -88,18 +117,22 @@ class PlantDetailPage extends StatelessWidget {
             title: Text(plant.name),
             actions: [
               IconButton(
-                icon: const Icon(Icons.edit, color: Colors.white),
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: 'Editar planta',
                 onPressed: () {
                   // Al guardar, el BLoC re-consulta las plantas y esta vista se
                   // actualiza sola (no hace falta cerrarla).
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => EditPlantPage(plant: plant)),
+                    MaterialPageRoute(
+                      builder: (_) => EditPlantPage(plant: plant),
+                    ),
                   );
                 },
               ),
               IconButton(
-                icon: const Icon(Icons.delete, color: Colors.white),
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Eliminar planta',
                 onPressed: () => _confirmDelete(context, plant),
               ),
             ],
@@ -125,24 +158,39 @@ class PlantDetailPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(plant.name,
-                          style: const TextStyle(
-                              fontSize: 24, fontWeight: FontWeight.bold)),
+                      Text(
+                        plant.name,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text(plant.species,
-                          style: const TextStyle(fontSize: 16, color: Colors.grey)),
+                      Text(
+                        plant.species,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.grey,
+                        ),
+                      ),
                       if (plant.description.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        Text(plant.description, style: const TextStyle(fontSize: 14)),
+                        Text(
+                          plant.description,
+                          style: const TextStyle(fontSize: 14),
+                        ),
                       ],
                       const SizedBox(height: 20),
                       Card(
                         elevation: 1,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 6),
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
                           child: Column(
                             children: [
                               _buildInfoRow(
@@ -189,8 +237,11 @@ class PlantDetailPage extends StatelessWidget {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF2E7D32),
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                               ),
                               onPressed: () {
                                 Navigator.push(
@@ -204,11 +255,18 @@ class PlantDetailPage extends StatelessWidget {
                                   ),
                                 );
                               },
-                              icon: const Icon(Icons.history,
-                                  size: 18, color: Colors.white),
-                              label: const Text("Historial de Tareas",
-                                  style:
-                                      TextStyle(color: Colors.white, fontSize: 13)),
+                              icon: const Icon(
+                                Icons.history,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                              label: const Text(
+                                "Historial de Tareas",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -217,8 +275,11 @@ class PlantDetailPage extends StatelessWidget {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.blue,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8)),
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                               ),
                               onPressed: () {
                                 Navigator.push(
@@ -232,11 +293,18 @@ class PlantDetailPage extends StatelessWidget {
                                   ),
                                 );
                               },
-                              icon: const Icon(Icons.sensors,
-                                  size: 18, color: Colors.white),
-                              label: const Text("IoT",
-                                  style:
-                                      TextStyle(color: Colors.white, fontSize: 13)),
+                              icon: const Icon(
+                                Icons.sensors,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                              label: const Text(
+                                "IoT",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13,
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -266,13 +334,16 @@ class PlantDetailPage extends StatelessWidget {
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
             onPressed: () {
-              context
-                  .read<PlantBloc>()
-                  .add(DeletePlantEvent(plant.id, plant.profileId));
+              context.read<PlantBloc>().add(
+                DeletePlantEvent(plant.id, plant.profileId),
+              );
               Navigator.pop(ctx);
               Navigator.pop(context);
             },
-            child: const Text("Eliminar", style: TextStyle(color: Colors.white)),
+            child: const Text(
+              "Eliminar",
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),

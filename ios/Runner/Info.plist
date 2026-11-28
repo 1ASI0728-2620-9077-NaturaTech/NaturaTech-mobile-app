@@ -5,7 +5,11 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flutter App Biodemeter</string>
+	<string>PlantSync</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Selecciona una fotografía para consultar la salud de tu planta.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Toma una fotografía para consultar la salud de tu planta.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

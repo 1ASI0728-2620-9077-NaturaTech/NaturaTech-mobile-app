@@ -2,7 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
 
 import 'session_manager.dart';
-import 'secure_key_manager.dart';
+import 'workspace_api.dart';
 import '../network/dio_interceptor.dart';
 
 import '../../features/auth/domain/repositories/auth_repository.dart';
@@ -39,17 +39,25 @@ final sl = GetIt.instance;
 
 void setupLocator() {
   sl.registerLazySingleton(() => SessionManager());
-  sl.registerLazySingleton(() => SecureKeyManager());
 
   sl.registerLazySingleton(() {
-    final dio = Dio();
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 60),
+        sendTimeout: const Duration(seconds: 30),
+      ),
+    );
     dio.interceptors.add(DioInterceptor(sl<SessionManager>()));
     return dio;
   });
+  sl.registerLazySingleton(() => WorkspaceApi(sl()));
 
   sl.registerLazySingleton<AuthRepository>(() => AuthRepositoryImpl(sl()));
   sl.registerLazySingleton<PlantRepository>(() => PlantRepositoryImpl(sl()));
-  sl.registerLazySingleton<ProfileRepository>(() => ProfileRepositoryImpl(sl()));
+  sl.registerLazySingleton<ProfileRepository>(
+    () => ProfileRepositoryImpl(sl()),
+  );
   sl.registerLazySingleton<IotRepository>(() => IotRepositoryImpl(sl()));
   sl.registerLazySingleton<TaskRepository>(() => TaskRepositoryImpl(sl()));
 
@@ -66,26 +74,25 @@ void setupLocator() {
   sl.registerLazySingleton(() => GetProfileUseCase(sl()));
   sl.registerLazySingleton(() => UpdateProfileUseCase(sl()));
 
-  sl.registerFactory(() => AuthBloc(
-        signInUseCase: sl(),
-        signUpUseCase: sl(),
-        sessionManager: sl(),
-      ));
-  sl.registerFactory(() => PlantBloc(
-        getPlants: sl(),
-        createPlant: sl(),
-        deletePlant: sl(),
-        updatePlant: sl(),
-        taskRepository: sl(),
-      ));
+  sl.registerFactory(
+    () => AuthBloc(
+      signInUseCase: sl(),
+      signUpUseCase: sl(),
+      sessionManager: sl(),
+    ),
+  );
+  sl.registerFactory(
+    () => PlantBloc(
+      getPlants: sl(),
+      createPlant: sl(),
+      deletePlant: sl(),
+      updatePlant: sl(),
+      taskRepository: sl(),
+    ),
+  );
   sl.registerFactory(() => IotBloc(sl()));
-  sl.registerFactory(() => TaskBloc(
-        getTasks: sl(),
-        createTask: sl(),
-        repository: sl(),
-      ));
-  sl.registerFactory(() => ProfileBloc(
-        getProfile: sl(),
-        updateProfile: sl(),
-      ));
+  sl.registerFactory(
+    () => TaskBloc(getTasks: sl(), createTask: sl(), repository: sl()),
+  );
+  sl.registerFactory(() => ProfileBloc(getProfile: sl(), updateProfile: sl()));
 }

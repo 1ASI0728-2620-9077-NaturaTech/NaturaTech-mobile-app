@@ -8,10 +8,15 @@ class DioInterceptor extends Interceptor {
 
   @override
   Future<void> onRequest(
-      RequestOptions options, RequestInterceptorHandler handler) async {
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
     final token = await sessionManager.getToken();
 
-    if (token != null && token.isNotEmpty) {
+    if (token != null &&
+        token.isNotEmpty &&
+        !options.headers.containsKey('Authorization') &&
+        !options.path.contains('/authentication/')) {
       options.headers['Authorization'] = 'Bearer $token';
     }
 

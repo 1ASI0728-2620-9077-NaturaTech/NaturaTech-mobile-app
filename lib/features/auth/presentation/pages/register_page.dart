@@ -4,89 +4,133 @@ import '../blocs/auth_bloc.dart';
 import '../blocs/auth_event.dart';
 import '../blocs/auth_state.dart';
 
-class RegisterPage extends StatelessWidget {
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passController = TextEditingController();
+class RegisterPage extends StatefulWidget {
+  const RegisterPage({super.key});
+  @override
+  State<RegisterPage> createState() => _RegisterPageState();
+}
 
-  RegisterPage({super.key});
+class _RegisterPageState extends State<RegisterPage> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController(),
+      _email = TextEditingController(),
+      _password = TextEditingController();
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Crear Cuenta"),
-        backgroundColor: const Color(0xFF2E7D32),
-      ),
-      body: BlocListener<AuthBloc, AuthState>(
-        listener: (context, state) {
-          if (state is AuthInitial) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text("Cuenta creada con exito! Ya puedes ingresar."),
-              ),
-            );
-            Navigator.pop(context);
-          } else if (state is AuthFailure) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text("Error al registrar: ${state.error}")),
-            );
-          }
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: SingleChildScrollView(
-            child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Crear cuenta')),
+    body: BlocListener<AuthBloc, AuthState>(
+      listener: (context, state) {
+        if (state is AuthInitial) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Tu cuenta está lista. Ya puedes ingresar.'),
+            ),
+          );
+          Navigator.pop(context);
+        } else if (state is AuthFailure) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.error)));
+        }
+      },
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Form(
+              key: _form,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  TextField(
-                    controller: _nameController,
-                    decoration:
-                        const InputDecoration(labelText: "Nombre completo"),
+                  Icon(
+                    Icons.spa_outlined,
+                    size: 64,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: "Email"),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Tu próxima historia\nempieza con una planta.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: _passController,
+                  const SizedBox(height: 28),
+                  TextFormField(
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                      labelText: "Contrasena (minimo 8 caracteres)",
+                      labelText: 'Nombre completo',
                     ),
-                    obscureText: true,
+                    validator: (v) => v == null || v.trim().isEmpty
+                        ? 'Ingresa tu nombre.'
+                        : null,
                   ),
-                  const SizedBox(height: 30),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Correo electrónico',
+                    ),
+                    validator: (v) =>
+                        v != null &&
+                            RegExp(
+                              r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                            ).hasMatch(v.trim())
+                        ? null
+                        : 'Ingresa un correo válido.',
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _password,
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Contraseña',
+                      helperText: 'Al menos 8 caracteres',
+                    ),
+                    validator: (v) => v == null || v.length < 8
+                        ? 'Usa al menos 8 caracteres.'
+                        : null,
+                  ),
+                  const SizedBox(height: 24),
                   BlocBuilder<AuthBloc, AuthState>(
-                    builder: (context, state) {
-                      if (state is AuthLoading) {
-                        return const CircularProgressIndicator();
-                      }
-                      return ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2E7D32),
-                          minimumSize: const Size(double.infinity, 50),
-                        ),
-                        onPressed: () {
-                          context.read<AuthBloc>().add(SignUpRequested(
-                                name: _nameController.text.trim(),
-                                email: _emailController.text.trim(),
-                                password: _passController.text,
-                                subscriptionPlan: 'BASIC',
-                              ));
-                        },
-                        child: const Text("Registrarse",
-                            style: TextStyle(color: Colors.white)),
-                      );
-                    },
+                    builder: (context, state) => FilledButton(
+                      onPressed: state is AuthLoading
+                          ? null
+                          : () {
+                              if (_form.currentState!.validate()) {
+                                context.read<AuthBloc>().add(
+                                  SignUpRequested(
+                                    name: _name.text.trim(),
+                                    email: _email.text.trim(),
+                                    password: _password.text,
+                                  ),
+                                );
+                              }
+                            },
+                      child: Text(
+                        state is AuthLoading
+                            ? 'Creando tu cuenta…'
+                            : 'Crear mi cuenta',
+                      ),
+                    ),
                   ),
                 ],
+              ),
             ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
